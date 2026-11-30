@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Density Tower: Molarity Lab</title>
+<title>Density Tower: Density and Molarity Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -169,7 +169,8 @@ canvas{display:block;width:100%;height:auto}
 .pick button:disabled{opacity:.45;cursor:not-allowed}
 .lab2{font-size:12.5px;font-weight:800;margin-top:10px}
 @media print{.scene,.panel,.radio{display:none!important}}
-.runs input{width:70px}
+.runs input{width:62px}
+.runs td:first-child{white-space:nowrap}
 .sw{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
 .runs td .res{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-align:left;white-space:normal;line-height:1.2}
 .pours{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -180,7 +181,7 @@ canvas{display:block;width:100%;height:auto}
 <body>
 <div class="app">
 <header>
-  <h1><i class="logo"></i>DENSITY <span>TOWER</span> <span class="pill">Molarity Lab</span></h1>
+  <h1><i class="logo"></i>DENSITY <span>TOWER</span> <span class="pill">Density Lab</span></h1>
   <div class="spacer"></div>
   <div class="prog"><span id="progTxt"></span></div>
   <button class="btn lemon sm" id="finishBtn" disabled>Finish &amp; get code →</button>
@@ -197,8 +198,9 @@ canvas{display:block;width:100%;height:auto}
     <div class="steps" id="steps"></div>
   </div>
   <div class="card">
-    <h2>Molarity</h2>
-    <div class="formula">M = moles of solute ÷ liters of solution</div>
+    <h2>Density and molarity</h2>
+    <div class="formula">Density = mass ÷ volume</div>
+    <div class="formula" style="margin-top:6px">M = moles of solute ÷ liters of solution</div>
     <table class="mm">
       <tr><td>Sugar (sucrose), C<sub>12</sub>H<sub>22</sub>O<sub>11</sub></td><td>342.34 g/mol</td></tr>
       <tr><td>1000 mL</td><td>1 L</td></tr>
@@ -222,14 +224,14 @@ canvas{display:block;width:100%;height:auto}
 <section class="col-right">
   <div class="card" id="card1">
     <h2>Part 1 · Four test solutions</h2>
-    <div class="note">Find the molarity of each flask and type it in. Then stack all four in the cylinder so no layers mix.</div>
+    <div class="note">The sugar and the volume are on each flask. Each solution was also weighed (the empty flask is already taken off). Find its density to three decimal places, then its molarity. Then stack all four so no layers mix.</div>
     <div style="overflow-x:auto"><table class="runs" id="t1"></table></div>
-    <button class="btn sm" id="btnCheck1" style="margin-top:8px">Check my molarities</button>
+    <button class="btn sm" id="btnCheck1" style="margin-top:8px">Check my answers</button>
   </div>
   <div class="card hide" id="card2">
     <h2>Part 2 · Your tower</h2>
     <div class="target" id="order2"></div>
-    <div class="note">Work out the grams of sugar for each layer in your notebook. Type the grams, then press Make. The lab tells you the molarity you made.</div>
+    <div class="note">Work out the grams of sugar for each layer in your notebook. Type the grams, then press Make. The lab tells you the molarity and the density you made.</div>
     <div style="overflow-x:auto"><table class="runs" id="t2"></table></div>
   </div>
   <div class="card hide" id="card3">
@@ -280,7 +282,7 @@ canvas{display:block;width:100%;height:auto}
 <script>
 /* ---------- constants ---------- */
 const MS=342.34, STOCK=2.00, V2=100.0, EPS=0.004, POURMS=1500, MIXMS=1300, MAKEMS=900;
-const P1=[{id:"A",g:34.2,v:500,c:[243,196,48]},{id:"B",g:20.5,v:100,c:[92,184,112]},{id:"C",g:34.2,v:250,c:[74,134,214]},{id:"D",g:27.4,v:100,c:[226,83,58]}];
+const P1=[{id:"A",g:34.2,v:500,m:512.4,c:[243,196,48]},{id:"B",g:20.5,v:100,m:107.8,c:[92,184,112]},{id:"C",g:34.2,v:250,m:262.9,c:[74,134,214]},{id:"D",g:27.4,v:100,m:110.5,c:[226,83,58]}];
 const P2=[{id:"Gold",c:[240,190,60]},{id:"Mint",c:[110,200,160]},{id:"Sky",c:[90,150,230]},{id:"Rose",c:[230,100,130]}];
 const TOP={id:"Violet",c:[160,120,220]};
 const PERMS=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[0,2,1,3],[2,3,0,1],[1,0,3,2]], VOLS=[125,150,200,250];
@@ -300,20 +302,21 @@ const VOL=()=>VOLS[Math.floor(h37(studentName)/16)%4];
 const TARGETS=()=>{ const p=PERMS[Math.floor(h31(studentName)/9)%6]; return p.map(r=>Math.round((0.150+0.010*kk()+0.25*r)*1000)/1000); };
 const M2=()=>Math.round((0.040+0.005*jj())*1000)/1000;
 const p1M=i=>P1[i].g/MS/(P1[i].v/1000);
+const p1D=i=>P1[i].m/P1[i].v, RHO=M=>0.998+0.134*M;
 function makeCode(){
   if(!(p1.done&&p2.done&&p3.done)) return "…";
   const k=kk(), j=jj(), a=Math.min(9,p1.builds), b=Math.min(9,1+p2.tries+p3.tries+(p2.builds-1));
   return "TOWER-"+String(k).padStart(2,"0")+String(j).padStart(2,"0")+a+b+"-"+Lt(k*7+j*3+a*11+b*5+h31(studentName)+13)+Lt(h37(studentName)*11+(k*1009+j*31+a*7+b+151)*13+3);
 }
 function parseNum(s){
-  s=String(s||"").trim().replace(/\s+/g,"").replace(/,/g,"").replace(/(mol\/L|mL|M|g)$/i,"").replace(/[−–]/g,"-");
+  s=String(s||"").trim().replace(/\s+/g,"").replace(/,/g,"").replace(/(g\/mL|mol\/L|mL|M|g)$/i,"").replace(/[−–]/g,"-");
   if(!/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) return NaN;
   return Number(s);
 }
 
 /* ---------- state ---------- */
 let studentName="", part=1, anim=null, fbMsg=null, A=null;
-const fresh1=()=>({inp:["","","",""],ok:[false,false,false,false],checked:false,stack:[],used:[false,false,false,false],builds:1,done:false});
+const fresh1=()=>({inp:["","","",""],ok:[false,false,false,false],dinp:["","","",""],dok:[false,false,false,false],checked:false,stack:[],used:[false,false,false,false],builds:1,done:false});
 const fresh2=()=>({g:["","","",""],made:[null,null,null,null],ok:[false,false,false,false],tries:0,stack:[],used:[false,false,false,false],builds:1,done:false});
 const fresh3=()=>({v1:"",made:null,ok:false,tries:0,done:false});
 let p1=fresh1(), p2=fresh2(), p3=fresh3();
@@ -402,9 +405,9 @@ function pour(i){
   run("pour", i, sol.c, POURMS, ()=>{
     const mixed=pourOnto(st.stack, sol); if(i!==9) st.used[i]=true;
     const after=()=>{
-      if(mixed) fbMsg={c:"warn",t:"<b>"+sol.lab+" sank and mixed</b> with what was under it. A solution only floats on one that is more concentrated than it is. Empty the cylinder and try another order."};
+      if(mixed) fbMsg={c:"warn",t:"<b>"+sol.lab+" sank and mixed</b> with what was under it. A solution only floats on one that is denser than it is. Empty the cylinder and try another order."};
       else if(clean(st.stack,n)){
-        if(part===1){ p1.done=true; fbMsg={c:"ok",t:"<b>Four clean layers.</b> The most concentrated solution is on the bottom, even though it does not hold the most sugar. Part 2 is open."}; }
+        if(part===1){ p1.done=true; fbMsg={c:"ok",t:"<b>Four clean layers.</b> The densest solution is on the bottom, even though it does not hold the most sugar. Part 2 is open."}; }
         else if(part===2){ p2.done=true; fbMsg={c:"ok",t:"<b>Your tower stands.</b> Sketch it in your notebook, then go to Part 3 for the top layer."}; }
         else { p3.done=true; fbMsg={c:"ok",t:"<b>Five layers.</b> The exhibit is ready. Press Finish &amp; get code."}; }
       } else fbMsg={c:"ok",t:sol.lab+" is in and the layers are holding. Keep going."};
@@ -421,14 +424,19 @@ function emptyCyl(){
 /* ---------- checks ---------- */
 function check1(){
   let all=true, hint="";
+  P1.forEach((F,i)=>{ const de=$("d1_"+i); p1.dinp[i]=de.value; const d=parseNum(de.value), dt=p1D(i); p1.dok[i]= d>0 && Math.abs(d-dt)<=0.0025;
+    if(!p1.dok[i]){ all=false; if(!hint&&d>0){
+      if(Math.abs(d-F.v/F.m)<0.01) hint="Flask "+F.id+": that is volume ÷ mass. Density is mass ÷ volume.";
+      else if(Math.abs(d-F.g/F.v)/(F.g/F.v)<0.02) hint="Flask "+F.id+": use the mass of the whole solution, not only the sugar.";
+      else hint="Flask "+F.id+": density is the mass of the solution ÷ its volume, to three decimal places."; } } });
   P1.forEach((F,i)=>{ const el=$("m1_"+i); p1.inp[i]=el.value; const v=parseNum(el.value), tr=p1M(i); p1.ok[i]= v>0 && Math.abs(v-tr)/tr<=0.01;
     if(!p1.ok[i]){ all=false; if(!hint&&v>0){ const mol=F.g/MS;
       if(Math.abs(v-mol)/mol<0.02) hint="Flask "+F.id+": that is the moles of sugar. Divide by the liters of solution.";
       else if(Math.abs(v-mol/F.v)/(mol/F.v)<0.02) hint="Flask "+F.id+": change the volume from mL to liters first.";
       else if(Math.abs(v-F.g/(F.v/1000))/(F.g/(F.v/1000))<0.02) hint="Flask "+F.id+": that is grams per liter. Change grams to moles first (342.34 g/mol).";
-      else hint="Flask "+F.id+": grams ÷ 342.34 gives moles, then divide by liters of solution."; } } });
+      else hint="Flask "+F.id+": grams of sugar ÷ 342.34 gives moles, then divide by liters of solution."; } } });
   p1.checked=all;
-  fbMsg= all ? {c:"ok",t:"All four molarities check out. Now stack them: pour one flask at a time into the cylinder."} : {c:"warn",t:"The red boxes are not right yet. "+hint};
+  fbMsg= all ? {c:"ok",t:"All four densities and molarities check out. Now stack them: pour one flask at a time into the cylinder."} : {c:"warn",t:"The red boxes are not right yet. "+(hint||"Fill in every box.")};
   save(); render();
 }
 function make(i){
@@ -438,7 +446,7 @@ function make(i){
   const V=VOL()/1000, T=TARGETS()[i], M=g/MS/V; fbMsg=null;
   run("make", i, P2[i].c, MAKEMS, ()=>{
     p2.made[i]=M;
-    if(Math.abs(M-T)/T<=0.01){ p2.ok[i]=true; fbMsg={c:"ok",t:P2[i].id+": you made <b>"+f3(M)+" M</b>. On target."+(p2.ok.every(Boolean)?" All four are ready. Stack your tower.":"")}; }
+    if(Math.abs(M-T)/T<=0.01){ p2.ok[i]=true; fbMsg={c:"ok",t:P2[i].id+": you made <b>"+f3(M)+" M</b>, density about <b>"+f3(RHO(M))+" g/mL</b>. On target."+(p2.ok.every(Boolean)?" All four are ready. Stack your tower.":"")}; }
     else { p2.tries++; let h="";
       const need=T*V*MS;
       if(Math.abs(g-T*V)/(T*V)<0.02) h=" You typed the moles. Multiply by 342.34 g/mol to get grams.";
@@ -456,7 +464,7 @@ function dilute(){
   const M=STOCK*v/V2; fbMsg=null;
   run("make", 9, TOP.c, MAKEMS, ()=>{
     p3.made=M;
-    if(Math.abs(M-T)/T<=0.01){ p3.ok=true; fbMsg={c:"ok",t:"You made <b>"+f3(M)+" M</b>. On target. Pour it onto your tower."}; }
+    if(Math.abs(M-T)/T<=0.01){ p3.ok=true; fbMsg={c:"ok",t:"You made <b>"+f3(M)+" M</b>, density about <b>"+f3(RHO(M))+" g/mL</b>. On target. Pour it onto your tower."}; }
     else { p3.tries++; let h= M>T ? " Too concentrated: pipette less syrup." : " Too dilute: pipette more syrup.";
       if(Math.abs(v-T*V2)/(T*V2)<0.02) h=" You multiplied M₂ by V₂ but did not divide by the syrup's molarity (2.00 M).";
       fbMsg={c:"warn",t:"You made <b>"+f3(M)+" M</b>, and the target is "+f3(T)+" M."+h}; }
@@ -468,13 +476,13 @@ function dilute(){
 function say(){
   let t="";
   if(part===1){
-    if(p1.done) t="<b>Maya, exhibit designer:</b> That is the idea! Notice that flasks A and C hold the same 34.2 g of sugar, but they did not land in the same place. Write down why, then open Part 2.";
+    if(p1.done) t="<b>Maya, exhibit designer:</b> That is the idea! Flasks A and C hold the same 34.2 g of sugar, but they did not land in the same place. Compare your density and molarity columns, write down what you see, then open Part 2.";
     else if(p1.checked) t="<b>Maya:</b> Now stack them. Pour one flask at a time. If a layer sinks and mixes, empty the cylinder and rethink the order.";
-    else t="<b>Maya, exhibit designer:</b> Welcome to the prep lab! Before we build the museum's tower, practice on these four test flasks. Find each molarity first.";
+    else t="<b>Maya, exhibit designer:</b> Welcome to the prep lab! Before we build the museum's tower, practice on these four test flasks. Each one has been weighed. Find its density, then its molarity.";
   } else if(part===2){
     if(p2.done) t="<b>Maya:</b> Beautiful. The museum wants one more layer, lighter than all the others. Go to Part 3.";
     else if(p2.ok.every(Boolean)) t="<b>Maya:</b> Four solutions, all on target. Stack them so nothing mixes.";
-    else t="<b>Maya:</b> The museum picked four molarities for its tower. Every flask in your kit holds <b>"+VOL()+" mL</b>. How many grams of sugar does each layer need?";
+    else t="<b>Maya:</b> The museum picked four molarities for its tower. Every flask in your kit holds <b>"+VOL()+" mL</b>. A higher molarity means a denser layer. How many grams of sugar does each layer need?";
   } else {
     if(p3.done) t="<b>Maya:</b> Five layers, and it will hold for the whole opening night. Thank you, chemist!";
     else if(p3.ok) t="<b>Maya:</b> That is it. Pour it on top, slowly.";
@@ -483,11 +491,11 @@ function say(){
   $("radioTxt").innerHTML=t;
 }
 function renderSteps(){
-  const st = part===1 ? [["Find the molarities","Grams to moles, then divide by liters."],["Check them","All four must be right."],["Stack the tower","Pour one flask at a time."],["Four clean layers","Builds so far: "+p1.builds+"."]]
-    : part===2 ? [["Read your order","Four target molarities, one flask size."],["Find the grams","M × liters × 342.34 for each layer."],["Make each solution","The lab reports what you made."],["Stack your tower","Most concentrated on the bottom."]]
+  const st = part===1 ? [["Find the densities","Mass of solution ÷ volume."],["Find the molarities","Grams to moles, then divide by liters."],["Stack the tower","Densest on the bottom."],["Four clean layers","Builds so far: "+p1.builds+"."]]
+    : part===2 ? [["Read your order","Four target molarities, one flask size."],["Find the grams","M × liters × 342.34 for each layer."],["Make each solution","The lab reports molarity and density."],["Stack your tower","Densest on the bottom."]]
     : [["Read the target","Dilute the 2.00 M syrup."],["Find V₁","M₁V₁ = M₂V₂"],["Dilute","Pipette the syrup, fill to 100.0 mL."],["Pour the top layer","It should float on everything."]];
   let now;
-  if(part===1) now=p1.done?4:p1.checked?2:(p1.inp.some(x=>x)?1:0);
+  if(part===1) now=p1.done?4:p1.checked?2:(p1.dok.every(Boolean)?1:0);
   else if(part===2) now=p2.done?4:p2.ok.every(Boolean)?3:p2.ok.some(Boolean)?2:1;
   else now=p3.done?4:p3.ok?3:1;
   $("steps").innerHTML=st.map((s,i)=>'<div class="step '+(i<now?"done":(i===now?"now":""))+'"><span class="n">'+(i<now?"✓":i+1)+'</span><span class="t"><b>'+s[0]+'</b>'+s[1]+'</span></div>').join("");
@@ -501,21 +509,22 @@ function render(){
   $("finishBtn").disabled=!(p1.done&&p2.done&&p3.done);
   // tables
   if(part===1){
-    let h='<tr><th>Flask</th><th>Sugar g</th><th>Solution mL</th><th>Molarity (M)</th></tr>';
-    P1.forEach((F,i)=>{ h+='<tr><td>'+sw(F.c)+F.id+'</td><td>'+f1(F.g)+'</td><td>'+F.v+'</td><td><input id="m1_'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(p1.inp[i])+'" class="'+(p1.ok[i]?"okin":(fbMsg&&fbMsg.c==="warn"&&p1.inp[i]&&!p1.checked?"badin":""))+'" '+(p1.checked?"disabled":"")+'></td></tr>'; });
-    $("t1").innerHTML=h; P1.forEach((F,i)=>{ $("m1_"+i).oninput=e=>{ p1.inp[i]=e.target.value; }; });
+    let h='<tr><th>Flask</th><th>Solution mass (g)</th><th>Density (g/mL)</th><th>Molarity (M)</th></tr>';
+    const cls=(ok,v)=>ok?"okin":(fbMsg&&fbMsg.c==="warn"&&v&&!p1.checked?"badin":"");
+    P1.forEach((F,i)=>{ h+='<tr><td>'+sw(F.c)+F.id+'</td><td>'+f1(F.m)+'</td><td><input id="d1_'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(p1.dinp[i])+'" class="'+cls(p1.dok[i],p1.dinp[i])+'" '+(p1.checked?"disabled":"")+'></td><td><input id="m1_'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(p1.inp[i])+'" class="'+cls(p1.ok[i],p1.inp[i])+'" '+(p1.checked?"disabled":"")+'></td></tr>'; });
+    $("t1").innerHTML=h; P1.forEach((F,i)=>{ $("m1_"+i).oninput=e=>{ p1.inp[i]=e.target.value; }; $("d1_"+i).oninput=e=>{ p1.dinp[i]=e.target.value; }; });
     $("btnCheck1").classList.toggle("hide",p1.checked);
   } else if(part===2){
     const T=TARGETS();
     $("order2").innerHTML='Museum order: four layers at the molarities below. Every flask holds <b>'+VOL()+' mL</b> of solution.';
-    let h='<tr><th>Layer</th><th>Target M</th><th>Sugar (g)</th><th></th></tr>';
-    P2.forEach((F,i)=>{ h+='<tr><td>'+sw(F.c)+F.id+'</td><td>'+f3(T[i])+'</td><td><input id="g2_'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(p2.g[i])+'" class="'+(p2.ok[i]?"okin":"")+'" '+(p2.ok[i]?"disabled":"")+'></td><td><button data-m="'+i+'" '+(p2.ok[i]||anim?"disabled":"")+'>'+(p2.ok[i]?"✓":"Make")+'</button></td></tr>'; });
+    let h='<tr><th>Layer</th><th>Target M</th><th>Sugar (g)</th><th></th><th>Density (g/mL)</th></tr>';
+    P2.forEach((F,i)=>{ h+='<tr><td>'+sw(F.c)+F.id+'</td><td>'+f3(T[i])+'</td><td><input id="g2_'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(p2.g[i])+'" class="'+(p2.ok[i]?"okin":"")+'" '+(p2.ok[i]?"disabled":"")+'></td><td><button data-m="'+i+'" '+(p2.ok[i]||anim?"disabled":"")+'>'+(p2.ok[i]?"✓":"Make")+'</button></td><td>'+(p2.ok[i]?f3(RHO(p2.made[i])):"")+'</td></tr>'; });
     $("t2").innerHTML=h; P2.forEach((F,i)=>{ $("g2_"+i).oninput=e=>{ p2.g[i]=e.target.value; }; });
     document.querySelectorAll("#t2 button[data-m]").forEach(b=>b.onclick=()=>make(+b.dataset.m));
   } else {
     $("order3").innerHTML='Top layer: make <b>100.0 mL</b> of <b>'+f3(M2())+' M</b> sugar solution from the <b>2.00 M</b> syrup.';
     $("inV1").value=p3.v1; $("inV1").disabled=p3.ok; $("inV1").classList.toggle("okin",p3.ok); $("btnDilute").disabled=p3.ok||!!anim;
-    $("res3").textContent=p3.made!=null?"Last solution made: "+f3(p3.made)+" M.":"";
+    $("res3").textContent=p3.made!=null?"Last solution made: "+f3(p3.made)+" M, density about "+f3(RHO(p3.made))+" g/mL.":"";
   }
   // pour buttons
   let pb="";
@@ -535,13 +544,13 @@ function render(){
 function report(){
   const T=TARGETS();
   $("repWho").innerHTML="<b>"+esc(studentName)+"</b>";
-  let h='<h3 style="font-size:15px;margin:8px 0 4px">Part 1 · Test tower</h3><table class="runs"><tr><th>Flask</th><th>Sugar (g)</th><th>Solution (mL)</th><th>My molarity (M)</th></tr>';
-  P1.forEach((F,i)=>{ h+='<tr><td>'+F.id+'</td><td>'+f1(F.g)+'</td><td>'+F.v+'</td><td>'+esc(p1.inp[i])+'</td></tr>'; });
+  let h='<h3 style="font-size:15px;margin:8px 0 4px">Part 1 · Test tower</h3><table class="runs"><tr><th>Flask</th><th>Sugar (g)</th><th>Volume (mL)</th><th>Solution mass (g)</th><th>My density (g/mL)</th><th>My molarity (M)</th></tr>';
+  P1.forEach((F,i)=>{ h+='<tr><td>'+F.id+'</td><td>'+f1(F.g)+'</td><td>'+F.v+'</td><td>'+f1(F.m)+'</td><td>'+esc(p1.dinp[i])+'</td><td>'+esc(p1.inp[i])+'</td></tr>'; });
   h+='</table><p class="hint">Tower, bottom to top: '+p1.stack.map(l=>l.lab).join(", ")+'. Builds: '+p1.builds+'.</p>';
-  h+='<h3 style="font-size:15px;margin:12px 0 4px">Part 2 · My tower ('+VOL()+' mL flasks)</h3><table class="runs"><tr><th>Layer</th><th>Target (M)</th><th>Sugar (g)</th><th>Made (M)</th></tr>';
-  P2.forEach((F,i)=>{ h+='<tr><td>'+F.id+'</td><td>'+f3(T[i])+'</td><td>'+esc(p2.g[i])+'</td><td>'+(p2.made[i]!=null?f3(p2.made[i]):"")+'</td></tr>'; });
+  h+='<h3 style="font-size:15px;margin:12px 0 4px">Part 2 · My tower ('+VOL()+' mL flasks)</h3><table class="runs"><tr><th>Layer</th><th>Target (M)</th><th>Sugar (g)</th><th>Made (M)</th><th>Density (g/mL)</th></tr>';
+  P2.forEach((F,i)=>{ h+='<tr><td>'+F.id+'</td><td>'+f3(T[i])+'</td><td>'+esc(p2.g[i])+'</td><td>'+(p2.made[i]!=null?f3(p2.made[i]):"")+'</td><td>'+(p2.made[i]!=null?f3(RHO(p2.made[i])):"")+'</td></tr>'; });
   h+='</table><p class="hint">Tower, bottom to top: '+p2.stack.map(l=>l.lab).join(", ")+'.</p>';
-  h+='<h3 style="font-size:15px;margin:12px 0 4px">Part 3 · Top layer</h3><p style="margin:0">'+esc(p3.v1)+' mL of 2.00 M syrup diluted to 100.0 mL made '+(p3.made!=null?f3(p3.made):"")+' M (target '+f3(M2())+' M).</p>';
+  h+='<h3 style="font-size:15px;margin:12px 0 4px">Part 3 · Top layer</h3><p style="margin:0">'+esc(p3.v1)+' mL of 2.00 M syrup diluted to 100.0 mL made '+(p3.made!=null?f3(p3.made):"")+' M (target '+f3(M2())+' M), density about '+(p3.made!=null?f3(RHO(p3.made)):"")+' g/mL.</p>';
   h+='<p class="hint">Extra tries in Parts 2 and 3: '+(p2.tries+p3.tries+(p2.builds-1))+'.</p>';
   $("repBody").innerHTML=h; $("repCode").textContent=makeCode(); $("ovReport").classList.add("on");
 }
@@ -556,7 +565,7 @@ $("copyCode").onclick=()=>{ const c=$("repCode").textContent; (navigator.clipboa
 $("printRep").onclick=()=>window.print();
 $("closeRep").onclick=()=>$("ovReport").classList.remove("on");
 $("btnStart").onclick=()=>{ const n=$("inName").value.trim().replace(/\s+/g," "); if(n.split(" ").length<2){ $("startErr").textContent="Please type your first and last name."; $("startErr").style.color="#C23B52"; return; } studentName=n; part=1; p1=fresh1(); p2=fresh2(); p3=fresh3(); fbMsg=null; $("ovStart").classList.remove("on"); save(); render(); };
-$("btnResume").onclick=()=>{ const d=load(); if(!d) return; ({studentName,part,p1,p2,p3}=d); if(part===3&&!p2.done) part=2; if(part===2&&!p1.done) part=1; $("ovStart").classList.remove("on"); render(); };
+$("btnResume").onclick=()=>{ const d=load(); if(!d) return; ({studentName,part,p1,p2,p3}=d); if(!p1.dinp){ p1.dinp=["","","",""]; p1.dok=[false,false,false,false]; if(!p1.done) p1.checked=false; } if(part===3&&!p2.done) part=2; if(part===2&&!p1.done) part=1; $("ovStart").classList.remove("on"); render(); };
 $("btnWipe").onclick=()=>{ try{ localStorage.removeItem(LS); }catch(e){} $("btnResume").classList.add("hide"); $("btnWipe").classList.add("hide"); $("inName").value=""; };
 (function init(){ const d=load(); if(d&&d.studentName&&d.p1){ $("btnResume").classList.remove("hide"); $("btnWipe").classList.remove("hide"); $("inName").value=d.studentName; $("btnResume").textContent="Continue as "+d.studentName; } studentName=""; render(); })();
 </script>
